@@ -1,0 +1,66 @@
+const functions = require("firebase-functions");
+
+exports.dialogflowWebhook = functions.https.onRequest((req, res) => {
+  const p = (req.body && req.body.sessionInfo && req.body.sessionInfo.parameters) || {};
+
+  // 안전 인코딩
+  const enc = (v) => encodeURIComponent((v ?? "").toString().trim());
+
+  // 날짜 객체 → YYYY-MM-DD 문자열로
+  const fmtDate = (d) => {
+    if (!d || !d.year || !d.month || !d.day) return (d ?? "").toString();
+    const mm = String(d.month).padStart(2, "0");
+    const dd = String(d.day).padStart(2, "0");
+    return `${d.year}-${mm}-${dd}`;
+  };
+
+  // === Google Form Pre-fill URL (민해 폼) ===
+  // 아래 entry.* 값은 민해님이 만든 13개 질문의 ID 매핑입니다.
+  const base =
+    "https://docs.google.com/forms/d/e/1FAIpQLSdAN7I_NvOIw1u6qk5Z4ZIWl0Tnb4H4MxVZiNXZF5cdQZOicw/viewform?usp=pp_url";
+
+  const formUrl =
+    base
+    + `&entry.393149175=${enc(p.contact_name)}`
+    + `&entry.267937169=${enc(p.company_name)}`
+    + `&entry.1011761216=${enc(p.role)}`
+    + `&entry.2000074510=${enc(p.email_address)}`
+    + `&entry.723374618=${enc(p.phone_num)}`
+    + `&entry.1766582101=${enc(p.second_contact_name)}`
+    + `&entry.76299973=${enc(p.second_contact_role)}`
+    + `&entry.1455883042=${enc(p.second_contact_email)}`
+    + `&entry.264694461=${enc(p.second_contact_phone)}`
+    + `&entry.811261633=${enc(fmtDate(p.preferred_contact_time))}`
+    + `&entry.1290384189=${enc(p.preferred_contact_method)}`
+    + `&entry.454310994=${enc(p.org_industry)}`
+    + `&entry.18670503=${enc(p.org_website)}`;
+
+  // Dialogflow CX 응답(텍스트 + 버튼 형태)
+return res.json({
+    fulfillment_response: {
+      messages: [
+        {
+          text: {
+            text: [
+              "Great! I've pre-filled your details.",
+              "Please complete the rest here:",
+              formUrl
+            ]
+          }
+        },
+        {
+          payload: {
+            richContent: [[
+              {
+                type: "button",
+                text: "Open Requirements Form",
+                link: formUrl
+              }
+            ]]
+          }
+        }
+      ]
+    }
+  });
+});
+
